@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Utility for Pay Fixation</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+<style>
+body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: linear-gradient(135deg,#141e30,#243b55);
+    margin: 0;
+    padding: 20px;
+}
+
+.container {
+    max-width: 900px;
+    margin: auto;
+    background: #ffffff;
+    padding: 35px;
+    border-radius: 18px;
+    box-shadow: 0 15px 50px rgba(0,0,0,0.3);
+}
+
+.main-title {
+    text-align: center;
+    font-size: 28px;
+    font-weight: 700;
+    color: #0f3057;
+    margin-bottom: 25px;
+}
+
+label {
+    font-weight: 600;
+    display: block;
+    margin-top: 15px;
+    color: #333;
+}
+
+input {
+    width: 100%;
+    padding: 12px;
+    margin-top: 6px;
+    border-radius: 10px;
+    border: 1px solid #ccc;
+    font-size: 16px;
+    transition: 0.3s;
+}
+
+input:focus {
+    border-color: #0077b6;
+    outline: none;
+    box-shadow: 0 0 6px rgba(0,119,182,0.4);
+}
+
+button {
+    margin-top: 25px;
+    width: 100%;
+    padding: 14px;
+    font-size: 16px;
+    background: linear-gradient(135deg,#0077b6,#00b4d8);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    font-weight: bold;
+    letter-spacing: 1px;
+    transition: 0.3s;
+}
+
+button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+}
+
+#result {
+    margin-top: 30px;
+    display: none;
+}
+
+.result-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: #0f3057;
+    margin-bottom: 10px;
+    text-align: center;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+th, td {
+    padding: 12px;
+    border: 1px solid #ddd;
+}
+
+th {
+    background: linear-gradient(135deg,#0077b6,#023e8a);
+    color: white;
+}
+
+.highlight {
+    background: #e3f2fd;
+    font-weight: bold;
+}
+
+.service-period {
+    font-weight: bold;
+    color: #023e8a;
+}
+
+.hike-table {
+    margin-top: 30px;
+    border: 2px solid #0077b6;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.hike-table th {
+    text-align: center;
+    font-size: 18px;
+}
+
+.hike-table tr:last-child td {
+    font-weight: bold;
+    background: #caf0f8;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="main-title">
+    <i class="fas fa-file-invoice-dollar"></i> Pay Fixation Details
+</div>
+
+<label>Old Basic Pay (₹)</label>
+<input type="number" id="basicPay" placeholder="Enter Basic Pay">
+
+<label>Date of Joining</label>
+<input type="date" id="doj">
+
+<button onclick="calculatePayFixation()">Calculate</button>
+
+<div id="result"></div>
+
+</div>
+
+<script>
+
+// Sample Pay Table (Edit as per official scale)
+const PAY_TABLE = [35400,
+36500,
+37600,
+38800,
+40000,
+41200,
+42500,
+43800,
+45200,
+46600,
+48000,
+49500,
+51000,
+52600,
+55900,
+57600,
+59400,
+61200,
+63100,
+65000,
+67000,
+69100,
+71200,
+73400,
+78000,
+80400,
+82900,
+85400,
+88000,
+90700,
+93500,
+96400,
+99300,
+102300,
+105400,
+108600,
+111900,
+115300,
+118800,
+122400,
+126100,
+129900,
+133800,
+137900,
+142100,
+146400,
+150800,
+150800,
+155400,
+160100,
+165000,
+170000,
+175100,
+180400,
+185900,
+191500,
+197300,
+203300,
+209400,
+215700,
+222200,
+228900,
+235800,
+242900,
+250200,
+257800,
+265600,
+273600,
+281900,
+281900,
+290400,
+299200];
+let base = 20000;
+for (let i = 0; i < 100; i++) {
+    PAY_TABLE.push(base);
+    base += 500;
+}
+
+function findNearestStage(value, table) {
+    for (let i = 0; i < table.length; i++) {
+        if (table[i] >= value) {
+            return table[i];
+        }
+    }
+    return table[table.length - 1];
+}
+
+function roundUpTo100(value) {
+    return Math.ceil(value / 100) * 100;
+}
+
+function calculatePeriod(doj) {
+    const start = new Date(doj);
+    const end = new Date("2022-08-01");
+
+    let years = end.getFullYear() - start.getFullYear();
+    let months = end.getMonth() - start.getMonth();
+    let days = end.getDate() - start.getDate();
+
+    if (days < 0) { months--; days += 30; }
+    if (months < 0) { years--; months += 12; }
+
+    return { years, months, finalDays: days };
+}
+
+function calculatePayFixation() {
+
+    const basicPay = parseFloat(document.getElementById('basicPay').value);
+    const doj = document.getElementById('doj').value;
+
+    if (!basicPay || !doj) {
+        alert("Please enter all fields");
+        return;
+    }
+
+    const temp = basicPay * 1.31 * 1.1;
+    const newBasicPreStage = Math.ceil(temp / 10) * 10;
+    const newStageValue = findNearestStage(newBasicPreStage, PAY_TABLE);
+
+    const period = calculatePeriod(doj);
+
+    let firstWeightage = 0;
+    let secondWeightage = 0;
+
+    if (period.years >= 8) {
+        firstWeightage = roundUpTo100(newStageValue * 0.03);
+        secondWeightage = roundUpTo100((newStageValue + firstWeightage) * 0.03);
+    } 
+    else if (period.years >= 4) {
+        firstWeightage = roundUpTo100(newStageValue * 0.03);
+    }
+
+    const finalBasic = newStageValue + firstWeightage + secondWeightage;
+    const oldSalary = basicPay * 1.31;
+    const hikeAmount = finalBasic - oldSalary;
+
+    document.getElementById('result').innerHTML = `
+        <div class="result-title">Pay Fixation Details</div>
+        <p><strong>Total Service:</strong> 
+        <span class="service-period">${period.years} years, ${period.months} months, ${period.finalDays} days</span></p>
+
+        <table>
+            <tr><th>Particulars</th><th>Amount (₹)</th></tr>
+            <tr><td>Old Basic Pay</td><td>${basicPay.toLocaleString('en-IN')}</td></tr>
+            <tr><td>DA 31% + Fitment 10%</td><td>${newBasicPreStage.toLocaleString('en-IN')}</td></tr>
+            <tr class="highlight"><td>New Stage Value</td><td>${newStageValue.toLocaleString('en-IN')}</td></tr>
+            <tr><td>Service Weightage 1 (3%)</td><td>${firstWeightage.toLocaleString('en-IN')}</td></tr>
+            <tr><td>Service Weightage 2 (3%)</td><td>${secondWeightage.toLocaleString('en-IN')}</td></tr>
+            <tr class="highlight"><td>Final New Basic Pay</td><td>${finalBasic.toLocaleString('en-IN')}</td></tr>
+        </table>
+
+        <table class="hike-table">
+            <tr><th colspan="2">Hike in Pay Fixation</th></tr>
+            <tr><td>New Salary as on 01-Aug-2022</td><td>${finalBasic.toLocaleString('en-IN')}</td></tr>
+            <tr><td>Old Salary as on 01-Aug-2022</td><td>${oldSalary.toLocaleString('en-IN')}</td></tr>
+            <tr><td>Hike as on 01-Aug-2022</td><td>${hikeAmount.toLocaleString('en-IN')}</td></tr>
+        </table>
+    `;
+
+    document.getElementById("result").style.display = "block";
+}
+
+</script>
+
+</body>
+</html>
